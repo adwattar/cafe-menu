@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منيو المكان</title>
+  <style>
+    :root {
+      --bg: #f7f5f2;
+      --card: #ffffff;
+      --text: #1f2328;
+      --muted: #667085;
+      --accent: #9a3412;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+    }
+    header h1 { margin: 0 0 10px; font-size: 1.25rem; }
+    .controls { display: flex; gap: 8px; flex-wrap: wrap; }
+    input[type="search"] {
+      flex: 1 1 180px;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.95rem;
+    }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-top: 10px;
+    }
+    .tab {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      font-size: 0.88rem;
+    }
+    .tab.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    main {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .top { display: flex; justify-content: space-between; gap: 8px; align-items: start; }
+    .title { margin: 0; font-size: 1.02rem; }
+    .price { font-weight: 700; color: var(--accent); white-space: nowrap; }
+    .desc { margin: 0; color: var(--muted); font-size: 0.88rem; line-height: 1.5; }
+    .tag {
+      display: inline-block;
+      font-size: 0.76rem;
+      background: #fff7ed;
+      color: var(--accent);
+      padding: 3px 8px;
+      border-radius: 999px;
+      width: fit-content;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>منيو المكان</h1>
+    <div class="controls">
+      <input id="search" type="search" placeholder="ابحث عن صنف أو مكوّن..." />
+    </div>
+    <div class="tabs" id="tabs"></div>
+  </header>
+  <main id="menu"></main>
+
+  <script>
+    const items = [
+      { name: "إسبريسو دبل", cat: "مشروبات", price: "55 ج", desc: "تحميص متوسط بإيحاءات الكاكاو.", tag: "الأكثر طلباً" },
+      { name: "لاتيه مثلج", cat: "مشروبات", price: "85 ج", desc: "إسبريسو مع حليب بارد وثلج.", tag: "منعش" },
+      { name: "برجر كلاسيك", cat: "أطباق رئيسية", price: "190 ج", desc: "لحم بقري مشوي، شيدر، صوص خاص.", tag: "مشوي" },
+      { name: "بطاطس ودجز", cat: "مقبلات", price: "70 ج", desc: "مقرمشة مع أعشاب وثوم.", tag: "نباتي" },
+      { name: "تشيز كيك", cat: "حلويات", price: "110 ج", desc: "طبقة كريمة ناعمة مع صوص توت.", tag: "جديد" }
+    ];
+
+    const categories = ["الكل", ...new Set(items.map(i => i.cat))];
+    let activeCat = "الكل";
+
+    const tabsEl = document.getElementById("tabs");
+    const menuEl = document.getElementById("menu");
+    const searchEl = document.getElementById("search");
+
+    function renderTabs() {
+      tabsEl.innerHTML = "";
+      categories.forEach(cat => {
+        const btn = document.createElement("button");
+        btn.className = "tab" + (cat === activeCat ? " active" : "");
+        btn.textContent = cat;
+        btn.onclick = () => { activeCat = cat; renderTabs(); renderMenu(); };
+        tabsEl.appendChild(btn);
+      });
+    }
+
+    function renderMenu() {
+      const q = searchEl.value.trim().toLowerCase();
+      const filtered = items.filter(i => {
+        const matchCat = activeCat === "الكل" || i.cat === activeCat;
+        const matchQ = !q || i.name.toLowerCase().includes(q) || i.desc.toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+
+      menuEl.innerHTML = filtered.length
+        ? filtered.map(i => `
+            <article class="card">
+              <div>
+                <div class="top">
+                  <h2 class="title">${i.name}</h2>
+                  <span class="price">${i.price}</span>
+                </div>
+                <p class="desc">${i.desc}</p>
+              </div>
+              <span class="tag">${i.tag}</span>
+            </article>
+          `).join("")
+        : `<p class="desc">لا توجد أصناف مطابقة.</p>`;
+    }
+
+    searchEl.addEventListener("input", renderMenu);
+    renderTabs();
+    renderMenu();
+  </script>
+</body>
+</html>
