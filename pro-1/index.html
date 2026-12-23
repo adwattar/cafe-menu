@@ -11,11 +11,13 @@
       --text: #1f2328;
       --muted: #667085;
       --accent: #9a3412;
+      --whatsapp: #15803d;
       --border: #e5e7eb;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
+      padding-bottom: 92px;
       font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
       background: var(--bg);
       color: var(--text);
@@ -75,12 +77,18 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
     }
     .top { display: flex; justify-content: space-between; gap: 8px; align-items: start; }
     .title { margin: 0; font-size: 1.02rem; }
     .price { font-weight: 700; color: var(--accent); white-space: nowrap; }
     .desc { margin: 0; color: var(--muted); font-size: 0.88rem; line-height: 1.5; }
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
     .tag {
       display: inline-block;
       font-size: 0.76rem;
@@ -88,7 +96,94 @@
       color: var(--accent);
       padding: 3px 8px;
       border-radius: 999px;
-      width: fit-content;
+    }
+    .add-btn {
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      padding: 7px 12px;
+      border-radius: 9px;
+      cursor: pointer;
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+    .cart-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      background: #111827;
+      color: #fff;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .cart-bar button {
+      border: none;
+      background: var(--whatsapp);
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(0, 0, 0, 0.45);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .sheet-backdrop.open { display: flex; }
+    .sheet {
+      width: 100%;
+      max-width: 640px;
+      max-height: 80vh;
+      overflow-y: auto;
+      background: #fff;
+      border-radius: 20px 20px 0 0;
+      padding: 18px;
+    }
+    .cart-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .qty-controls { display: flex; align-items: center; gap: 6px; }
+    .qty-controls button {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .wa-btn {
+      width: 100%;
+      margin-top: 14px;
+      border: none;
+      background: var(--whatsapp);
+      color: #fff;
+      padding: 12px;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .close-btn {
+      border: none;
+      background: transparent;
+      font-size: 1.2rem;
+      cursor: pointer;
     }
   </style>
 </head>
@@ -102,31 +197,76 @@
   </header>
   <main id="menu"></main>
 
+  <div class="cart-bar">
+    <div>
+      <strong id="cart-summary">السلة فارغة</strong>
+    </div>
+    <button id="open-cart" type="button">عرض الطلب</button>
+  </div>
+
+  <div class="sheet-backdrop" id="sheet-backdrop">
+    <div class="sheet">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h2 style="margin:0;font-size:1.1rem;">سلة الطلب</h2>
+        <button class="close-btn" id="close-cart" type="button">✕</button>
+      </div>
+      <div id="cart-items"></div>
+      <div style="display:flex;justify-content:space-between;margin-top:12px;font-weight:700;">
+        <span>الإجمالي</span>
+        <span id="cart-total">0 ج</span>
+      </div>
+      <button class="wa-btn" id="send-wa" type="button">إرسال الطلب على واتساب</button>
+    </div>
+  </div>
+
   <script>
+    const WHATSAPP_PHONE = "201000000000"; // عدّل هذا الرقم لرقم الكافيه
+    const CURRENCY = "ج";
+
     const items = [
-      { name: "إسبريسو دبل", cat: "مشروبات", price: "55 ج", desc: "تحميص متوسط بإيحاءات الكاكاو.", tag: "الأكثر طلباً" },
-      { name: "لاتيه مثلج", cat: "مشروبات", price: "85 ج", desc: "إسبريسو مع حليب بارد وثلج.", tag: "منعش" },
-      { name: "برجر كلاسيك", cat: "أطباق رئيسية", price: "190 ج", desc: "لحم بقري مشوي، شيدر، صوص خاص.", tag: "مشوي" },
-      { name: "بطاطس ودجز", cat: "مقبلات", price: "70 ج", desc: "مقرمشة مع أعشاب وثوم.", tag: "نباتي" },
-      { name: "تشيز كيك", cat: "حلويات", price: "110 ج", desc: "طبقة كريمة ناعمة مع صوص توت.", tag: "جديد" }
+      { id: 1, name: "إسبريسو دبل", cat: "مشروبات", price: 55, desc: "تحميص متوسط بإيحاءات الكاكاو.", tag: "الأكثر طلباً" },
+      { id: 2, name: "لاتيه مثلج", cat: "مشروبات", price: 85, desc: "إسبريسو مع حليب بارد وثلج.", tag: "منعش" },
+      { id: 3, name: "برجر كلاسيك", cat: "أطباق رئيسية", price: 190, desc: "لحم بقري مشوي، شيدر، صوص خاص.", tag: "مشوي" },
+      { id: 4, name: "بطاطس ودجز", cat: "مقبلات", price: 70, desc: "مقرمشة مع أعشاب وثوم.", tag: "نباتي" },
+      { id: 5, name: "تشيز كيك", cat: "حلويات", price: 110, desc: "طبقة كريمة ناعمة مع صوص توت.", tag: "جديد" }
     ];
 
+    const cart = new Map();
     const categories = ["الكل", ...new Set(items.map(i => i.cat))];
     let activeCat = "الكل";
 
     const tabsEl = document.getElementById("tabs");
     const menuEl = document.getElementById("menu");
     const searchEl = document.getElementById("search");
+    const sheetEl = document.getElementById("sheet-backdrop");
 
     function renderTabs() {
       tabsEl.innerHTML = "";
       categories.forEach(cat => {
         const btn = document.createElement("button");
+        btn.type = "button";
         btn.className = "tab" + (cat === activeCat ? " active" : "");
         btn.textContent = cat;
         btn.onclick = () => { activeCat = cat; renderTabs(); renderMenu(); };
         tabsEl.appendChild(btn);
       });
+    }
+
+    function addToCart(id) {
+      const item = items.find(i => i.id === id);
+      if (!item) return;
+      const current = cart.get(id) || { ...item, qty: 0 };
+      current.qty += 1;
+      cart.set(id, current);
+      renderCart();
+    }
+
+    function changeQty(id, delta) {
+      const current = cart.get(id);
+      if (!current) return;
+      current.qty += delta;
+      if (current.qty <= 0) cart.delete(id);
+      renderCart();
     }
 
     function renderMenu() {
@@ -143,19 +283,64 @@
               <div>
                 <div class="top">
                   <h2 class="title">${i.name}</h2>
-                  <span class="price">${i.price}</span>
+                  <span class="price">${i.price} ${CURRENCY}</span>
                 </div>
                 <p class="desc">${i.desc}</p>
               </div>
-              <span class="tag">${i.tag}</span>
+              <div class="card-footer">
+                <span class="tag">${i.tag}</span>
+                <button class="add-btn" type="button" onclick="addToCart(${i.id})">+ أضف للطلب</button>
+              </div>
             </article>
           `).join("")
         : `<p class="desc">لا توجد أصناف مطابقة.</p>`;
     }
 
+    function renderCart() {
+      const entries = [...cart.values()];
+      const totalQty = entries.reduce((sum, i) => sum + i.qty, 0);
+      const totalPrice = entries.reduce((sum, i) => sum + i.qty * i.price, 0);
+
+      document.getElementById("cart-summary").textContent =
+        totalQty ? `${totalQty} أصناف — الإجمالي ${totalPrice} ${CURRENCY}` : "السلة فارغة";
+      document.getElementById("cart-total").textContent = `${totalPrice} ${CURRENCY}`;
+
+      const cartItemsEl = document.getElementById("cart-items");
+      cartItemsEl.innerHTML = entries.length
+        ? entries.map(i => `
+            <div class="cart-row">
+              <div>
+                <strong>${i.name}</strong><br />
+                <small style="color:var(--muted)">${i.price} ${CURRENCY} للقطعة</small>
+              </div>
+              <div class="qty-controls">
+                <button type="button" onclick="changeQty(${i.id}, -1)">-</button>
+                <span>${i.qty}</span>
+                <button type="button" onclick="changeQty(${i.id}, 1)">+</button>
+              </div>
+            </div>
+          `).join("")
+        : `<p style="color:var(--muted)">لم تضف أي أصناف بعد.</p>`;
+    }
+
+    document.getElementById("open-cart").onclick = () => sheetEl.classList.add("open");
+    document.getElementById("close-cart").onclick = () => sheetEl.classList.remove("open");
+    sheetEl.onclick = (e) => { if (e.target === sheetEl) sheetEl.classList.remove("open"); };
+
+    document.getElementById("send-wa").onclick = () => {
+      const entries = [...cart.values()];
+      if (!entries.length) return;
+      const totalPrice = entries.reduce((sum, i) => sum + i.qty * i.price, 0);
+      const lines = entries.map(i => `• ${i.name} × ${i.qty} (${i.qty * i.price} ${CURRENCY})`);
+      const msg = `مرحباً، أود طلب:\n${lines.join("\n")}\nالإجمالي: ${totalPrice} ${CURRENCY}`;
+      const url = `https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent(msg)}`;
+      window.open(url, "_blank", "noopener,noreferrer");
+    };
+
     searchEl.addEventListener("input", renderMenu);
     renderTabs();
     renderMenu();
+    renderCart();
   </script>
 </body>
 </html>
